@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>可貸金額速算</title>
+<style>
+:root{--bg:#eceeea;--card:#fff;--ink:#16222a;--mut:#5d6b73;--line:#d5dad6;--in:#fff4c4;--acc:#0f4c5c;--head:#0f4c5c;--headink:#fff;--okbg:#e3f3ea;--ok:#1b7a4b;--bad:#b3261e;--badbg:#f9e0de;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10171b;--card:#192329;--ink:#e6ecef;--mut:#93a2aa;--line:#2b3a42;--in:#3a3516;--acc:#7fc4d3;--head:#0b2e38;--okbg:#14301f;--ok:#6fd39c;--bad:#ff8f86;--badbg:#3c1a18;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10171b;--card:#192329;--ink:#e6ecef;--mut:#93a2aa;--line:#2b3a42;--in:#3a3516;--acc:#7fc4d3;--head:#0b2e38;--okbg:#14301f;--ok:#6fd39c;--bad:#ff8f86;--badbg:#3c1a18;color-scheme:dark}
+*{box-sizing:border-box}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--head);z-index:10}
+.wrap{max-width:480px;margin:0 auto}
+#hd{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--head);color:var(--headink);padding:12px 16px 14px}
+#hd small{display:block;font-size:12px;opacity:.78}
+.big{font-size:34px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.big i{font-size:16px;font-style:normal;font-weight:500;margin-left:4px}
+#st{margin-top:6px;font-size:13px;padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.14)}
+main{padding:12px 12px 40px}
+section{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--acc);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{font-size:16px;margin:0 0 10px;color:var(--acc)}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.f{display:block}.f.full{grid-column:1/-1}
+.f span{display:block;font-size:12.5px;color:var(--mut);margin-bottom:2px}
+input{width:100%;font:inherit;font-size:16px;padding:11px 10px;border:1px solid var(--line);border-radius:8px;background:var(--in);color:var(--ink);font-variant-numeric:tabular-nums}
+input:focus,summary:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.hint{display:block;font-size:12px;min-height:17px;margin-top:2px;color:var(--acc)}
+.ck{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.ck b{font-variant-numeric:tabular-nums;text-align:right}
+.ban{padding:10px 12px;border-radius:10px;margin:0 0 8px;font-weight:600;font-size:14px}
+.ban.ok{background:var(--okbg);color:var(--ok)}.ban.bad{background:var(--badbg);color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:500;color:var(--mut);font-size:12px}
+tr.best td{background:var(--okbg);font-weight:700}
+.sub{font-size:12.5px;color:var(--mut);margin:8px 0 0}
+details{margin-top:4px}summary{cursor:pointer;font-weight:600;padding:6px 0}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{flex:1;font:inherit;padding:10px 4px;border:0;background:var(--card);color:var(--ink);border-right:1px solid var(--line)}.seg button:last-child{border:0}.seg button.on{background:var(--acc);color:var(--bg);font-weight:700}
+small.w{color:var(--mut)}
+.note{font-size:12px;color:var(--mut);margin:10px 4px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header id="hd">
+  <small>最高可貸金額（粗估）</small>
+  <div class="big" id="hAmt">—</div>
+  <div id="st">請輸入年收入</div>
+</header>
+<main>
+<section>
+  <h2>輸入</h2>
+  <div class="g">
+    <label class="f"><span>貸款年期（年）</span><input id="yrs" type="number" inputmode="decimal" value="30"></label>
+    <label class="f"><span>貸款年利率（%）</span><input id="rate" type="number" inputmode="decimal" step="0.001" value="2.5"></label>
+    <label class="f full"><span>房屋購價（萬元）</span><input id="price" type="number" inputmode="decimal" placeholder="例 1280"><small class="hint" id="h_price"></small></label>
+    <div class="f full"><span>房況</span><div class="seg" id="house"><button data-v="none" class="on">名下無房</button><button data-v="has">名下有房</button></div></div>
+    <div class="f full"><span>保證人</span><div class="seg" id="guar"><button data-v="0" class="on">無保證人</button><button data-v="1">加保證人</button></div></div>
+    <label class="f full"><span>客戶年收入（萬元，稅前粗估）</span><input id="inc" type="number" inputmode="decimal" placeholder="例 120"><small class="hint" id="h_inc"></small></label>
+    <label class="f full" id="gBox" hidden><span>保證人年收入（萬元，稅前粗估）</span><input id="ginc" type="number" inputmode="decimal" placeholder="例 80"><small class="hint" id="h_ginc"></small></label>
+  </div>
+</section>
+
+<section>
+  <h2>試算結果</h2>
+  <div id="res"><p class="sub" style="margin:0">輸入後顯示。</p></div>
+</section>
+
+<section>
+  <h2>八成購價需要多少收入</h2>
+  <div id="need8"><p class="sub" style="margin:0">輸入房屋購價後顯示。</p></div>
+</section>
+
+<section>
+  <h2>各成數試算</h2>
+  <div id="tbl"><p class="sub" style="margin:0">輸入房屋購價與年收入後顯示。</p></div>
+</section>
+
+<section>
+  <details><summary>算法與預設假設（可調整）</summary>
+    <div class="g" style="margin-top:6px">
+      <label class="f"><span>基本生活費（元／月／人）</span><input id="liv" type="number" inputmode="decimal" value="17000"></label>
+      <label class="f"><span>末級距收支比下限（%）</span><input id="th" type="number" inputmode="decimal" value="100"></label>
+    </div>
+    <p class="sub">年收入先依快速扣除估稅後：100 萬內 4%、150 萬以下 8%、200 萬以下 12%、300 萬以下 15%、500 萬以下 22%（超過 500 萬仍以 22% 計），再取 ÷12 為月收入。每個成數＝收入可貸（（月收入 ÷ 該級距收支比門檻 − 基本生活費）÷ 每萬月付金）與房價 × 成數，取小並捨去至萬；各級距取可貸最多者為最高。門檻（無房／有房）：8成 180%／200%、7.5成 160%／180%、7成 140%／160%、6.5成 120%／140%、6成 為下限。生活費每人 17,000 元，加保證人後以 2 人計（34,000 元）；保證人年收入同樣依快速扣除估稅後，與借款人合計。未計入築巢優利貸、其他貸款、信用卡分期與子女加計。</p>
+  </details>
+</section>
+<p class="note">稅額為快速估算，非實際稅額。僅供初步粗估，不代表核貸承諾；實際以行內系統與房價成數規定為準。</p>
+</main>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const num=id=>parseFloat($(id).value)||0;
+const fmt=x=>Math.round(x).toLocaleString('zh-TW');
+const ch=x=>+x.toFixed(2);
+const S={house:'none',guar:'0'};
+const BR=[[0,100,.04],[100,150,.08],[150,200,.12],[200,300,.15],[300,500,.22],[500,Infinity,.22]];
+const taxR=g=>(BR.find(b=>g<=b[1])||BR[5])[2];
+const netOf=g=>g*(1-taxR(g));
+function grossFor(nd){for(const [lo,hi,r] of BR){const g=Math.max(lo,nd/(1-r));if(g<=hi)return g}return nd/(1-.22)}
+const T={none:[[8,1.8],[7.5,1.6],[7,1.4],[6.5,1.2],[6,0]],has:[[8,2],[7.5,1.8],[7,1.6],[6.5,1.4],[6,0]]};
+function render(){
+  const yrs=num('yrs'),rate=num('rate')/100,incG=num('inc'),G=S.guar==='1',gG=G?num('ginc'):0,liv=num('liv')*(G?2:1),gNet=netOf(gG),incY=(netOf(incG)+gNet)*10000,price=num('price'),fl=(num('th')||100)/100;
+  const inc=incY/12,n=yrs*12,i=rate/12;
+  const pw=n>0?(i>0?10000*i/(1-Math.pow(1+i,-n)):10000/n):0;
+  $('gBox').hidden=!G;$('h_ginc').textContent=gG>0?'稅率 '+Math.round(taxR(gG)*100)+'%，稅後約 '+ch(gNet)+' 萬':'';
+  $('h_inc').textContent=incG>0?'稅率 '+Math.round(taxR(incG)*100)+'%，稅後約 '+ch(netOf(incG))+' 萬，月均 '+fmt(inc)+' 元':'';
+  $('h_price').textContent=price>0?fmt(price)+' 萬':'';
+  if(!(pw>0)||!(incY>0)){
+    $('hAmt').innerHTML='—';$('st').textContent=!(pw>0)?'請確認年期與利率':'請輸入年收入';
+    $('res').innerHTML='<p class="sub" style="margin:0">輸入後顯示。</p>';$('tbl').innerHTML='<p class="sub" style="margin:0">輸入房屋購價與年收入後顯示。</p>';$('need8').innerHTML='<p class="sub" style="margin:0">輸入房屋購價後顯示。</p>';return;
+  }
+  const TS=T[S.house].map(([c,t],k)=>({c,t:k===4?fl:t,lab:k===4?'下限 '+Math.round(fl*100)+'%':'≥'+Math.round(t*100)+'%'}));
+  const rows=TS.map(x=>{
+    const cap=Math.max(0,(inc/x.t-liv)/pw),pcap=price>0?price*x.c/10:Infinity;
+    const fin=Math.min(cap,pcap),need=price>0?grossFor(Math.max(0,(liv+pcap*pw)*x.t*12/10000-gNet)):0;
+    return{...x,cap,pcap,fin,L:Math.floor(fin+1e-6),need};
+  });
+  let bi=0;rows.forEach((r,k)=>{if(r.fin>rows[bi].fin+1e-9)bi=k});
+  const best=rows[bi],L=best.L;
+  $('hAmt').innerHTML=fmt(L)+'<i>萬'+(price>0&&L>0?'（'+ch(L/price*10)+' 成）':'')+'</i>';
+  $('st').textContent=L>0?(price>0?'最高 '+best.c+' 成級距｜':'未填房價，僅依收入｜')+'年期 '+yrs+' 年｜利率 '+num('rate')+'%':'收入不足以支應生活費與月付金';
+  if(L>0){
+    const pay=L*pw,ratio=inc/(liv+pay),r4=Math.round(ratio*1e4);
+    const x=TS.find(t=>r4>=Math.round(t.t*1e4)),ok=x&&(price<=0||L<=price*x.c/10+1e-6);
+    $('res').innerHTML=`<div class="ban ${ok?'ok':'bad'}">${ok?'✔ 代回驗算通過':'✘ 驗算異常'}：貸 ${fmt(L)} 萬，收支比 ${(ratio*100).toFixed(2)}%</div>`+
+      `<div class="ck"><span>稅後年收入${G?'（借款人＋保證人）':'（扣 '+Math.round(taxR(incG)*100)+'%）'}</span><b>${ch(netOf(incG)+gNet)} 萬</b></div>`+
+      `<div class="ck"><span>月收入（稅後 ÷ 12）</span><b>${fmt(inc)} 元</b></div>`+
+      `<div class="ck"><span>每萬月付金</span><b>${pw.toFixed(2)} 元</b></div>`+
+      `<div class="ck"><span>月付金（貸 ${fmt(L)} 萬）</span><b>${fmt(pay)} 元</b></div>`+
+      `<div class="ck"><span>月支出合計（生活費＋月付金）</span><b>${fmt(liv+pay)} 元</b></div>`+
+      `<div class="ck"><span>該收支比適用成數上限</span><b>${x?x.c+' 成':'未達級距'}</b></div>`;
+  }else $('res').innerHTML='<div class="ban bad">此條件下無可貸額度</div>';
+  if(price>0){
+    const r8=rows[0],loan8=price*0.8,pay8=loan8*pw,exp8=(liv+pay8)*r8.t,netN=exp8*12/10000,grossN=grossFor(Math.max(0,netN-gNet)),ok8=netOf(incG)+gNet>=netN-1e-9;
+    $('need8').innerHTML=`<div class="ban ${ok8?'ok':'bad'}">${ok8?'✔ 目前收入已足夠貸 8 成':'△ 貸 8 成需'+(G?'借款人':'')+'稅前年收入約 '+ch(grossN)+' 萬，尚差約 '+ch(grossN-incG)+' 萬'}</div>`+
+      `<div class="ck"><span>購價 ${fmt(price)} 萬 × 8 成＝貸款額</span><b>${fmt(loan8)} 萬</b></div>`+
+      `<div class="ck"><span>月付金</span><b>${fmt(pay8)} 元</b></div>`+
+      `<div class="ck"><span>月支出（生活費${G?'×2人':''}＋月付金）</span><b>${fmt(liv+pay8)} 元</b></div>`+
+      `<div class="ck"><span>8 成收支比門檻（${S.house==='none'?'名下無房':'名下有房'}）</span><b>≥ ${Math.round(r8.t*100)}%</b></div>`+
+      `<div class="ck"><span>所需月收入＝月支出 × 門檻</span><b>${fmt(exp8)} 元</b></div>`+
+      `<div class="ck"><span>所需稅後年收入${G?'（兩人合計）':''}</span><b>${ch(netN)} 萬</b></div>`+
+      `<div class="ck"><span>所需${G?'借款人':''}稅前年收入（反推快速扣除${G?'，保證人已計入':''}）</span><b>${ch(grossN)} 萬</b></div>`+
+      `<p class="sub">稅前收入剛跨過 100／150／200／300／500 萬時，稅率跳級會使稅後收入下降，邊界附近請留餘裕。</p>`;
+  }else $('need8').innerHTML='<p class="sub" style="margin:0">輸入房屋購價後顯示。</p>';
+  if(!(price>0)){$('tbl').innerHTML='<p class="sub" style="margin:0">請輸入房屋購價，才能試算各成數。</p>';return}
+  const show=[{...best,top:1},rows[1],rows[2],rows[3],rows[4]];
+  let t='<table><tr><th>成數｜收支比</th><th>可貸（萬）</th><th>實貸成數</th><th>貸滿需年收入（稅前，萬）</th></tr>';
+  show.forEach(r=>{
+    const lim=r.cap<r.pcap?'卡收入':'';
+    t+=`<tr class="${r.top?'best':''}"><td>${r.top?'最高｜':''}${r.c} 成｜${r.lab}</td><td>${fmt(r.L)}</td><td>${ch(r.L/price*10)}${lim?'<br><small class="w">'+lim+'</small>':''}</td><td>${r.cap>=r.pcap-1e-6?'✔ 已達':ch(r.need)}</td></tr>`;
+  });
+  $('tbl').innerHTML=t+'</table><p class="sub">各列＝在該成數的收支比門檻下，收入可貸與「房價 × 成數」取小。「貸滿需年收入」＝要貸到該成數所需的稅前年收入（已依快速扣除反推；有保證人時為借款人所需，保證人收入已計入）。表依「'+(S.house==='none'?'名下無房':'名下有房')+'」門檻。</p>';
+}
+document.getElementById('guar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.guar=b.dataset.v;document.querySelectorAll('#guar button').forEach(x=>x.classList.toggle('on',x===b));render()});
+document.getElementById('house').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.house=b.dataset.v;document.querySelectorAll('#house button').forEach(x=>x.classList.toggle('on',x===b));render()});
+document.addEventListener('input',render);
+document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches('input[type=number]'))setTimeout(()=>e.target.select(),0)});
+render();
+</script>
+</body>
+</html>
